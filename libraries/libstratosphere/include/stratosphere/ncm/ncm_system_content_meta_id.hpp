@@ -439,6 +439,8 @@ namespace ams::ncm {
     inline constexpr const SystemAppletId SystemAppletId::SystemWeb       = { 0x0100000000001042ul };
     inline constexpr const SystemAppletId SystemAppletId::OpenWeb         = { 0x0100000000001043ul };
 
+    inline constexpr const SystemAppletId SystemAppletId::Splay           = { 0x0100000000001048ul };
+
     inline constexpr const SystemAppletId SystemAppletId::End             = { 0x0100000000001FFFul };
 
     inline constexpr bool IsSystemAppletId(const ProgramId &program_id) {
