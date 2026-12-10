@@ -133,6 +133,9 @@ enum FS_VER
     
     FS_VER_23_5_0,
     FS_VER_23_5_0_EXFAT,
+    
+    FS_VER_23_6_0,
+    FS_VER_23_6_0_EXFAT,
 
     FS_VER_MAX,
 };
