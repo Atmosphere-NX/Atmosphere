@@ -992,6 +992,8 @@
     HANDLER(FsVariant,                                                788,  SystemSettingInfo,                   FieldType_NumericU8,  FieldFlag_None   ) \
     HANDLER(KnownServerFqdnId,                                        789,  ErrorInfoAuto,                       FieldType_NumericU32, FieldFlag_None   ) \
     HANDLER(AcpStreamPlaySaveDataKeyType,                             790,  AcpGeneralSettingsInfo,              FieldType_NumericU8,  FieldFlag_None   ) \
+    HANDLER(MomentaryRailUsbDisconnectionDeviceType,                  793,  ErrorInfo,                           FieldType_NumericU8,  FieldFlag_None   ) \
+    HANDLER(MomentaryRailUsbDisconnectionRailType,                    794,  ErrorInfo,                           FieldType_NumericU8,  FieldFlag_None   ) \
     HANDLER(TestStringNx,                                             1000, TestNx,                              FieldType_String,     FieldFlag_None   ) \
     HANDLER(BoostModeCurrentLimit,                                    1001, BatteryChargeInfo,                   FieldType_NumericI32, FieldFlag_None   ) \
     HANDLER(ChargeConfiguration,                                      1002, BatteryChargeInfo,                   FieldType_NumericI32, FieldFlag_None   ) \
