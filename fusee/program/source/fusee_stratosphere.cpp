@@ -24,8 +24,8 @@ namespace ams::nxboot {
 
     namespace {
 
-        constexpr u32 MesoshereMetadataLayout0Magic = util::FourCC<'M','S','S','0'>::Code;
-        constexpr u32 MesoshereMetadataLayout1Magic = util::FourCC<'M','S','S','1'>::Code;
+        constexpr u32 MesosphereMetadataLayout0Magic = util::FourCC<'M','S','S','0'>::Code;
+        constexpr u32 MesosphereMetadataLayout1Magic = util::FourCC<'M','S','S','1'>::Code;
 
         struct InitialProcessBinaryHeader {
             static constexpr u32 Magic = util::FourCC<'I','N','I','1'>::Code;
@@ -203,6 +203,9 @@ namespace ams::nxboot {
             
             FsVersion_23_5_0,
             FsVersion_23_5_0_Exfat,
+            
+            FsVersion_23_6_0,
+            FsVersion_23_6_0_Exfat,
 
             FsVersion_Count,
         };
@@ -320,6 +323,9 @@ namespace ams::nxboot {
             
             { 0x01, 0xED, 0x6B, 0x87, 0x4C, 0x1F, 0xEF, 0x41 }, /* FsVersion_23_5_0 */
             { 0x7B, 0x90, 0x28, 0x37, 0xF2, 0x00, 0x27, 0x49 }, /* FsVersion_23_5_0_Exfat */
+            
+            { 0xF4, 0x80, 0x07, 0x49, 0xFA, 0x5F, 0x11, 0x88 }, /* FsVersion_23_6_0 */
+            { 0x18, 0xA5, 0xC2, 0x0A, 0xCA, 0x04, 0xAD, 0x0C }, /* FsVersion_23_6_0_Exfat */
         };
 
         const InitialProcessBinaryHeader *FindInitialProcessBinary(const pkg2::Package2Header *header, const u8 *data, ams::TargetFirmware target_firmware) {
@@ -765,6 +771,16 @@ namespace ams::nxboot {
                     AddPatch(fs_meta, 0x1BE8E5, NogcPatch0, sizeof(NogcPatch0));
                     AddPatch(fs_meta, 0x191550, NogcPatch1, sizeof(NogcPatch1));
                     break;
+                case FsVersion_23_6_0:
+                    AddPatch(fs_meta, 0x1B58BD, NogcPatch0, sizeof(NogcPatch0));
+                    AddPatch(fs_meta, 0x1B58D5, NogcPatch0, sizeof(NogcPatch0));
+                    AddPatch(fs_meta, 0x188510, NogcPatch1, sizeof(NogcPatch1));
+                    break;
+                case FsVersion_23_6_0_Exfat:
+                    AddPatch(fs_meta, 0x1C0ABD, NogcPatch0, sizeof(NogcPatch0));
+                    AddPatch(fs_meta, 0x1C0AD5, NogcPatch0, sizeof(NogcPatch0));
+                    AddPatch(fs_meta, 0x193710, NogcPatch1, sizeof(NogcPatch1));
+                    break;
                 default:
                     break;
             }
@@ -1007,9 +1023,9 @@ namespace ams::nxboot {
 
         /* Set the embedded ini pointer. */
         const u32 magic = *reinterpret_cast<const u32 *>(payload_data + 4);
-        if (magic == MesoshereMetadataLayout0Magic) {
+        if (magic == MesosphereMetadataLayout0Magic) {
             std::memcpy(payload_data + 8, std::addressof(meso_size), sizeof(meso_size));
-        } else if (magic == MesoshereMetadataLayout1Magic) {
+        } else if (magic == MesosphereMetadataLayout1Magic) {
             if (const u32 meta_offset = *reinterpret_cast<const u32 *>(payload_data + 8); meta_offset <= meso_size - sizeof(meso_size)) {
                 s64 relative_offset = meso_size - meta_offset;
                 std::memcpy(payload_data + meta_offset, std::addressof(relative_offset), sizeof(relative_offset));
