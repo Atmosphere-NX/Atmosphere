@@ -76,8 +76,8 @@ namespace ams::kern {
             bool IsServerClosed() const { return this->GetState() != State::Normal; }
             bool IsClientClosed() const { return this->GetState() != State::Normal; }
             
-            void Connect { m_connected = true };
-            bool IsConnected const { return m_connected };
+            void Connect() { m_connected = true; }
+            bool IsConnected() const { return m_connected; }
 
             Result OnRequest(KSessionRequest *request) { R_RETURN(m_server.OnRequest(request)); }
 
