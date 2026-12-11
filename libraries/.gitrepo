@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/Atmosphere-NX/Atmosphere-libs
 	branch = master
-	commit = 75c688910baf76c0f5e62a3a7fe90bc0dc7f70a1
-	parent = 6623efc81715a6196ebd6d49354ebd77aadb10cc
+	commit = 6a7cd000308f1db6598363505531c480d179b184
+	parent = bf31c0ad47bceee8277b48a1bb80bfcbabce247a
 	method = merge
 	cmdver = 0.4.9
