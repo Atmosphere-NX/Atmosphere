@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/m4xw/emummc
 	branch = develop
-	commit = dfac26960c3460c59c3bbaaa07c822155345b4df
-	parent = 55319fd40f4a57e5042288a91542b19924d62e26
+	commit = 4852243f8a9f4c90d0a06b01a2be5606c79b4a60
+	parent = 6f3db06ee8426042cc542103d86ec8c99ce5236c
 	method = merge
 	cmdver = 0.4.9
