@@ -44,6 +44,7 @@ namespace ams::kern {
 
         /* Set our port. */
         m_port = client_port;
+        m_connected = false;
         if (m_port != nullptr) {
             m_port->Open();
         }

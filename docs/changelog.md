@@ -1,4 +1,7 @@
 # Changelog
+## 1.12.3
++ Basic support was added for 23.6.0.
++ General system stability improvements to enhance the user's experience.
 ## 1.12.2
 + Basic support was added for 23.5.0.
 + General system stability improvements to enhance the user's experience.

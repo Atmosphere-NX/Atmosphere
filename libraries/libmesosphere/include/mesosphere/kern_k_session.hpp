@@ -37,6 +37,7 @@ namespace ams::kern {
         private:
             util::Atomic<std::underlying_type<State>::type> m_atomic_state;
             bool m_initialized;
+            bool m_connected;
             KServerSession m_server;
             KClientSession m_client;
             KClientPort *m_port;
@@ -59,7 +60,7 @@ namespace ams::kern {
                 /* ... */
             }
 
-            explicit KSession() : m_atomic_state(util::ToUnderlying(State::Invalid)), m_initialized(false), m_process(nullptr) { /* ... */ }
+            explicit KSession() : m_atomic_state(util::ToUnderlying(State::Invalid)), m_initialized(false), m_connected(false), m_process(nullptr) { /* ... */ }
 
             void Initialize(KClientPort *client_port, uintptr_t name);
             void Finalize();
@@ -74,6 +75,9 @@ namespace ams::kern {
 
             bool IsServerClosed() const { return this->GetState() != State::Normal; }
             bool IsClientClosed() const { return this->GetState() != State::Normal; }
+            
+            void Connect() { m_connected = true; }
+            bool IsConnected() const { return m_connected; }
 
             Result OnRequest(KSessionRequest *request) { R_RETURN(m_server.OnRequest(request)); }
 

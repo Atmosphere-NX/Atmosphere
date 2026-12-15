@@ -187,6 +187,8 @@ namespace ams::kern {
                 if (R_SUCCEEDED(result) && src_handle != ams::svc::InvalidHandle) {
                     KScopedAutoObject obj = src_handle_table.GetObjectForIpc(src_handle, std::addressof(src_thread));
                     if (obj.IsNotNull()) {
+                        /* TODO: 23.6.0 does extra validation here. */
+                        /* Adding to the KHandleTable is now only allowed if a KClientSession is not connected. */
                         Result add_result = dst_handle_table.Add(std::addressof(dst_handle), obj.GetPointerUnsafe());
                         if (R_FAILED(add_result)) {
                             result     = add_result;
@@ -213,6 +215,8 @@ namespace ams::kern {
                         if (R_SUCCEEDED(result)) {
                             KScopedAutoObject obj = src_handle_table.GetObjectForIpcWithoutPseudoHandle(src_handle);
                             if (obj.IsNotNull()) {
+                                /* TODO: 23.6.0 does extra validation here. */
+                                /* Adding to the KHandleTable is now only allowed if a KClientSession is not connected. */
                                 Result add_result = dst_handle_table.Add(std::addressof(dst_handle), obj.GetPointerUnsafe());
 
                                 src_handle_table.Remove(src_handle);
