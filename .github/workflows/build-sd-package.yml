@@ -12,6 +12,8 @@ concurrency:
 
 env:
   LIBNX_COMMIT: 846b36ed45ee65afaafc683edc77cb115b58c689
+  HBMENU_VERSION: v3.6.1
+  HBMENU_SHA256: 4790c58fdd75c4bcc644fa8135fa11c380cb3ebaf685e400e336031972410ee7
 
 jobs:
   build:
@@ -82,6 +84,47 @@ jobs:
           set -euo pipefail
           make -j"$(nproc)" --output-sync=target dist-no-debug-nx_release 2>&1 | tee "$RUNNER_TEMP/sd-build-logs/atmosphere.log"
 
+      - name: Bundle pinned Homebrew Menu at SD root
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import io
+          import os
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          version = os.environ['HBMENU_VERSION']
+          expected = os.environ['HBMENU_SHA256']
+          url = f'https://github.com/switchbrew/nx-hbmenu/releases/download/{version}/nx-hbmenu_{version}.zip'
+          request = Request(url, headers={'User-Agent': 'XGC-Atmosphere-SD-build'})
+          with urlopen(request, timeout=120) as response:
+              data = response.read(16 * 1024 * 1024 + 1)
+          if len(data) > 16 * 1024 * 1024:
+              raise SystemExit('Homebrew Menu download exceeds size limit')
+          actual = hashlib.sha256(data).hexdigest()
+          if actual != expected:
+              raise SystemExit(f'Homebrew Menu SHA-256 mismatch: expected {expected}, got {actual}')
+          with ZipFile(io.BytesIO(data)) as source:
+              entries = [entry for entry in source.infolist() if entry.filename == 'hbmenu.nro']
+              if len(entries) != 1 or not 0 < entries[0].file_size <= 16 * 1024 * 1024:
+                  raise SystemExit('Expected one non-empty, size-bounded hbmenu.nro in upstream ZIP')
+              hbmenu = source.read(entries[0])
+          if len(hbmenu) < 0x14 or hbmenu[0x10:0x14] != b'NRO0':
+              raise SystemExit('Downloaded hbmenu.nro has an invalid NRO header')
+          archives = list(Path('out/nintendo_nx_arm64_armv8a/release').glob('atmosphere-*.zip'))
+          if len(archives) != 1:
+              raise SystemExit('Expected exactly one non-debug Atmosphere distribution ZIP')
+          with ZipFile(archives[0], 'a', compression=ZIP_DEFLATED) as package:
+              if 'hbmenu.nro' in package.namelist():
+                  raise SystemExit('Refusing to add a duplicate hbmenu.nro')
+              package.writestr('hbmenu.nro', hbmenu)
+          staged = Path(os.environ['RUNNER_TEMP']) / 'xgc-hbmenu.nro'
+          staged.write_bytes(hbmenu)
+          print(f'Bundled hbmenu.nro from {version}; upstream ZIP SHA-256: {actual}')
+          PY
+
       - name: Verify package and matching payload
         run: |
           set -euo pipefail
@@ -97,10 +140,12 @@ jobs:
           mkdir -p artifact
           cp "${archives[0]}" "$release_dir/fusee.bin" artifact/
           python3 - <<'PY'
+          import os
           from pathlib import Path
           from zipfile import ZipFile
           archive = next(Path('artifact').glob('atmosphere-*.zip'))
           required = {
+              'hbmenu.nro',
               'atmosphere/package3',
               'atmosphere/reboot_payload.bin',
               'atmosphere/stratosphere.romfs',
@@ -118,6 +163,10 @@ jobs:
               for name in required:
                   if package.getinfo(name).file_size == 0:
                       raise SystemExit(f'Empty distribution file: {name}')
+              if package.namelist().count('hbmenu.nro') != 1:
+                  raise SystemExit('Expected exactly one root hbmenu.nro')
+              if package.read('hbmenu.nro') != (Path(os.environ['RUNNER_TEMP']) / 'xgc-hbmenu.nro').read_bytes():
+                  raise SystemExit('Packaged hbmenu.nro does not match the verified download')
               if package.read('atmosphere/reboot_payload.bin') != Path('artifact/fusee.bin').read_bytes():
                   raise SystemExit('SD reboot payload does not match fusee.bin')
           PY
@@ -131,11 +180,13 @@ jobs:
             printf 'Ref: %s\n' "$GITHUB_REF"
             printf 'Source commit: %s\n' "$(git rev-parse HEAD)"
             printf 'libnx commit: %s\n' "$LIBNX_COMMIT"
+            printf 'Homebrew Menu: switchbrew/nx-hbmenu %s\n' "$HBMENU_VERSION"
+            printf 'Homebrew Menu upstream ZIP SHA-256: %s\n' "$HBMENU_SHA256"
             printf 'Build image: devkitpro/devkita64:20260219\n'
             printf 'Workflow run: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
             printf 'Built UTC: %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            printf '\nContains the source-tree Atmosphere SD distribution and matching fusee.bin.\n'
-            printf 'Does not bundle Hekate, Nintendo firmware, console keys, or additional third-party applications.\n'
+            printf '\nContains the source-tree Atmosphere SD distribution, matching fusee.bin, and checksum-verified upstream hbmenu.nro.\n'
+            printf 'Does not bundle Hekate, Nintendo firmware, console keys, or third-party applications other than Homebrew Menu.\n'
             printf 'Successful packaging does not verify firmware compatibility or hardware operation.\n'
           } > artifact/BUILD-INFO.txt
           {
@@ -145,8 +196,9 @@ jobs:
             echo
             printf 'Source commit: `%s`\n' "$(git rev-parse HEAD)"
             printf 'libnx commit: `%s`\n' "$LIBNX_COMMIT"
+            printf 'Homebrew Menu: `%s` (verified upstream ZIP SHA-256: `%s`)\n' "$HBMENU_VERSION" "$HBMENU_SHA256"
             echo
-            echo 'Archive integrity, required files, and matching reboot payload were checked.'
+            echo 'Archive integrity, required files (including root hbmenu.nro), verified Homebrew Menu bytes, and matching reboot payload were checked.'
             echo 'Hardware boot compatibility has not been tested by this workflow.'
             echo
             echo '```text'
